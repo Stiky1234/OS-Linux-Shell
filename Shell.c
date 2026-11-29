@@ -1,16 +1,4 @@
-#define _POSIX_C_SOURCE 200809L
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <sys/wait.h>
-#include <fcntl.h>
-#include <signal.h>
-#include <errno.h>
-
-#define MAX_CMD_LEN 1024
-#define MAX_ARGS 128
-#define MAX_CMDS 32
+#include "shell.h"
 
 void handle_sigchld(int sig) {
     (void)sig;
