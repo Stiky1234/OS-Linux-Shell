@@ -26,14 +26,20 @@ int handle_builtin(char **args) {
         return 1;
     }
 
+    if (strcmp(args[0], "jobs") == 0) {
+        jobs_list();
+        return 1;
+    }
+
     if (strcmp(args[0], "help") == 0) {
         printf("myshell - Custom UNIX Command-Line Interpreter\n");
         printf("Built-in commands:\n");
         printf("  cd [path]     Change working directory (defaults to $HOME)\n");
         printf("  pwd           Print current working directory\n");
+        printf("  jobs          List background jobs\n");
         printf("  help          Display this help message\n");
         printf("  exit [status] Exit myshell with optional status code\n");
-        printf("Features: I/O redirection (<, >, >>), pipelines (|), background (&)\n");
+        printf("Features: I/O redirection (<, >, >>), background jobs (&)\n");
         return 1;
     }
 

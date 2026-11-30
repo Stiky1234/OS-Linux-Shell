@@ -1,6 +1,6 @@
 #include "shell.h"
 
-/* TODO: pipelines (|) and background jobs (&) are not implemented yet. */
+/* TODO: pipelines (|) and full job control (fg, bg) are not implemented yet. */
 
 int main(void) {
     char input[MAX_CMD_LEN];
@@ -10,6 +10,8 @@ int main(void) {
     setup_signals();
 
     for (;;) {
+        jobs_reap();
+
         printf("myshell> ");
         fflush(stdout);
 
@@ -19,8 +21,21 @@ int main(void) {
         }
         input[strcspn(input, "\n")] = '\0';
 
-        if (tokenize(input, args) == 0) {
+        int count = tokenize(input, args);
+        if (count == 0) {
             continue;
+        }
+
+        /* A trailing '&' moves the command into the background.
+           Note: the tokenizer cannot tell a quoted "&" from the operator,
+           so "echo &" is indistinguishable from "echo \"&\"". */
+        int background = 0;
+        if (strcmp(args[count - 1], "&") == 0) {
+            args[--count] = NULL;
+            background = 1;
+            if (count == 0) {
+                continue;
+            }
         }
 
         if (handle_builtin(args)) {
@@ -41,8 +56,16 @@ int main(void) {
             exit(127);
         }
 
-        while (waitpid(pid, &status, 0) > 0) {
-            /* reap foreground child (SIGCHLD handler may win the race) */
+        if (background) {
+            int job_number = jobs_add(pid, args);
+            if (job_number > 0) {
+                printf("[%d] %d\n", job_number, (int)pid);
+            } else {
+                fprintf(stderr, "myshell: too many background jobs\n");
+                waitpid(pid, &status, 0); /* run it in the foreground instead */
+            }
+        } else {
+            waitpid(pid, &status, 0);
         }
     }
 
