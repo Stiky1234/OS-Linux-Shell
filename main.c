@@ -2,25 +2,10 @@
 
 /* TODO: pipelines (|) and full job control (fg, bg) are not implemented yet. */
 
-/* Bridges the typed tokens to the char* argv the rest of the shell still
-   consumes. The parser work will replace this pass-through. */
-static int tokens_to_args(token_t *tokens, int ntokens, char **args) {
-    int argc = 0;
-
-    for (int i = 0; i < ntokens; i++) {
-        if (argc >= MAX_ARGS - 1) {
-            return -1;
-        }
-        args[argc++] = tokens[i].text;
-    }
-    args[argc] = NULL;
-    return argc;
-}
-
 int main(void) {
     char input[MAX_CMD_LEN];
     token_t tokens[MAX_ARGS];
-    char *args[MAX_ARGS];
+    command_t cmds[MAX_CMDS];
     int status;
 
     setup_signals();
@@ -46,52 +31,52 @@ int main(void) {
             continue;
         }
 
-        int argc = tokens_to_args(tokens, ntokens, args);
-        if (argc < 0) {
-            fprintf(stderr, "myshell: too many arguments\n");
-            continue;
+        int ncmds = parse_tokens(tokens, ntokens, cmds);
+        if (ncmds < 0) {
+            continue; /* parse_tokens already reported the error */
         }
 
-        /* A trailing '&' moves the command into the background.
-           Note: this string comparison cannot tell a quoted "&" from the
-           operator; the parser work will remove the ambiguity. */
-        int background = 0;
-        if (strcmp(args[argc - 1], "&") == 0) {
-            args[--argc] = NULL;
-            background = 1;
-            if (argc == 0) {
+        for (int c = 0; c < ncmds; c++) {
+            command_t *cmd = &cmds[c];
+
+            /* Builtins always run in the foreground shell; backgrounded
+               ones are rejected instead of being silently mis-executed. */
+            if (is_builtin(cmd->argv[0])) {
+                if (cmd->background) {
+                    fprintf(stderr,
+                            "myshell: %s: built-in commands cannot run in background\n",
+                            cmd->argv[0]);
+                } else {
+                    handle_builtin(cmd->argv);
+                }
                 continue;
             }
-        }
 
-        if (handle_builtin(args)) {
-            continue;
-        }
-
-        pid_t pid = fork();
-        if (pid < 0) {
-            perror("fork");
-            continue;
-        }
-
-        if (pid == 0) {
-            reset_child_signals();
-            apply_redirection(args);
-            execvp(args[0], args);
-            perror("exec");
-            exit(127);
-        }
-
-        if (background) {
-            int job_number = jobs_add(pid, args);
-            if (job_number > 0) {
-                printf("[%d] %d\n", job_number, (int)pid);
-            } else {
-                fprintf(stderr, "myshell: too many background jobs\n");
-                waitpid(pid, &status, 0); /* run it in the foreground instead */
+            pid_t pid = fork();
+            if (pid < 0) {
+                perror("fork");
+                continue;
             }
-        } else {
-            waitpid(pid, &status, 0);
+
+            if (pid == 0) {
+                reset_child_signals();
+                apply_redirection(cmd);
+                execvp(cmd->argv[0], cmd->argv);
+                perror("exec");
+                exit(127);
+            }
+
+            if (cmd->background) {
+                int job_number = jobs_add(pid, cmd->argv);
+                if (job_number > 0) {
+                    printf("[%d] %d\n", job_number, (int)pid);
+                } else {
+                    fprintf(stderr, "myshell: too many background jobs\n");
+                    waitpid(pid, &status, 0); /* run it in the foreground instead */
+                }
+            } else {
+                waitpid(pid, &status, 0);
+            }
         }
     }
 

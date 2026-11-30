@@ -1,41 +1,26 @@
 #include "shell.h"
 
-void apply_redirection(char **args) {
-    char *clean_args[MAX_ARGS];
-    int j = 0;
-
-    for (int i = 0; args[i] != NULL; i++) {
-        if (strcmp(args[i], "<") == 0 && args[i + 1] != NULL) {
-            int fd = open(args[++i], O_RDONLY);
-            if (fd < 0) {
-                perror("open input");
-                exit(1);
-            }
-            dup2(fd, STDIN_FILENO);
-            close(fd);
-        } else if (strcmp(args[i], ">") == 0 && args[i + 1] != NULL) {
-            int fd = open(args[++i], O_WRONLY | O_CREAT | O_TRUNC, 0644);
-            if (fd < 0) {
-                perror("open output");
-                exit(1);
-            }
-            dup2(fd, STDOUT_FILENO);
-            close(fd);
-        } else if (strcmp(args[i], ">>") == 0 && args[i + 1] != NULL) {
-            int fd = open(args[++i], O_WRONLY | O_CREAT | O_APPEND, 0644);
-            if (fd < 0) {
-                perror("open append");
-                exit(1);
-            }
-            dup2(fd, STDOUT_FILENO);
-            close(fd);
-        } else {
-            clean_args[j++] = args[i];
+/* Applies the redirections recorded in cmd. Runs in the forked child only,
+   so exit() here terminates just that child. */
+void apply_redirection(const command_t *cmd) {
+    if (cmd->infile != NULL) {
+        int fd = open(cmd->infile, O_RDONLY);
+        if (fd < 0) {
+            perror("myshell: open input");
+            exit(1);
         }
+        dup2(fd, STDIN_FILENO);
+        close(fd);
     }
-    clean_args[j] = NULL;
 
-    for (int i = 0; i <= j; i++) {
-        args[i] = clean_args[i];
+    if (cmd->outfile != NULL) {
+        int flags = O_WRONLY | O_CREAT | (cmd->append ? O_APPEND : O_TRUNC);
+        int fd = open(cmd->outfile, flags, 0644);
+        if (fd < 0) {
+            perror("myshell: open output");
+            exit(1);
+        }
+        dup2(fd, STDOUT_FILENO);
+        close(fd);
     }
 }

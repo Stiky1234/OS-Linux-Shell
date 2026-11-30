@@ -62,9 +62,10 @@ void setup_signals(void);
 void reset_child_signals(void);
 
 /* builtin.c */
+int is_builtin(const char *name);
 int handle_builtin(char **args);
 
 /* redirect.c */
-void apply_redirection(char **args);
+void apply_redirection(const command_t *cmd);
 
 #endif /* SHELL_H */

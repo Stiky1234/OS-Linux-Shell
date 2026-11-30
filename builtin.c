@@ -1,5 +1,18 @@
 #include "shell.h"
 
+int is_builtin(const char *name) {
+    static const char *builtin_names[] = {
+        "exit", "cd", "pwd", "jobs", "help"
+    };
+
+    for (size_t i = 0; i < sizeof(builtin_names) / sizeof(builtin_names[0]); i++) {
+        if (strcmp(name, builtin_names[i]) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int handle_builtin(char **args) {
     if (args[0] == NULL) return 1;
 
