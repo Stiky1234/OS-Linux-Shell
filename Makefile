@@ -1,7 +1,7 @@
 CC      = gcc
 CFLAGS  = -Wall -Wextra -std=c11 -D_POSIX_C_SOURCE=200809L
 
-OBJ     = main.o tokenizer.o signals.o builtin.o redirect.o jobs.o
+OBJ     = main.o tokenizer.o signals.o builtin.o redirect.o jobs.o parser.o
 TARGET  = myshell
 
 all: $(TARGET)
@@ -13,12 +13,16 @@ $(TARGET): $(OBJ)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ) $(TARGET) tokenizer_test
+	rm -f $(OBJ) $(TARGET) tokenizer_test parser_test
 
 tokenizer_test: tests/tokenizer_test.c tokenizer.c shell.h
 	$(CC) $(CFLAGS) -o $@ tests/tokenizer_test.c tokenizer.c
 
-test: tokenizer_test
+parser_test: tests/parser_test.c tokenizer.c parser.c shell.h
+	$(CC) $(CFLAGS) -o $@ tests/parser_test.c tokenizer.c parser.c
+
+test: tokenizer_test parser_test
 	./tokenizer_test
+	./parser_test
 
 .PHONY: all clean test

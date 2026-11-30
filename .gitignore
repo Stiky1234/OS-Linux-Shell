@@ -3,3 +3,4 @@ Shell
 out.txt
 *.o
 tokenizer_test
+parser_test

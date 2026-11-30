@@ -31,6 +31,15 @@ typedef struct {
 } token_t;
 
 typedef struct {
+    char *argv[MAX_ARGS];   /* NULL-terminated argument list */
+    int argc;
+    char *infile;           /* "< file" or NULL */
+    char *outfile;          /* "> / >> file" or NULL */
+    int append;             /* 1 when outfile was ">>" */
+    int background;         /* 1 when the command ends with '&' */
+} command_t;
+
+typedef struct {
     pid_t pid;
     int number;                 /* monotonically increasing job number */
     int active;                 /* 1 while the child has not been reaped */
@@ -39,6 +48,9 @@ typedef struct {
 
 /* tokenizer.c */
 int tokenize(char *input, token_t *tokens);
+
+/* parser.c */
+int parse_tokens(token_t *tokens, int count, command_t *cmds);
 
 /* jobs.c */
 int jobs_add(pid_t pid, char **args);
