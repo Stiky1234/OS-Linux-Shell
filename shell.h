@@ -15,9 +15,22 @@
 #define MAX_CMD_LEN 1024
 #define MAX_ARGS 128
 #define MAX_CMDS 32
+#define MAX_JOBS 16
+
+typedef struct {
+    pid_t pid;
+    int number;                 /* monotonically increasing job number */
+    int active;                 /* 1 while the child has not been reaped */
+    char cmdline[MAX_CMD_LEN];  /* display form of the command */
+} job_t;
 
 /* tokenizer.c */
 int tokenize(char *input, char **tokens);
+
+/* jobs.c */
+int jobs_add(pid_t pid, char **args);
+void jobs_reap(void);
+void jobs_list(void);
 
 /* signals.c */
 void setup_signals(void);
