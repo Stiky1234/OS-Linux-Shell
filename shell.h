@@ -17,6 +17,19 @@
 #define MAX_CMDS 32
 #define MAX_JOBS 16
 
+typedef enum {
+    TOKEN_WORD,         /* bare or quoted text, never an operator */
+    TOKEN_AMP,          /* bare & */
+    TOKEN_RED_IN,       /* bare < */
+    TOKEN_RED_OUT,      /* bare > */
+    TOKEN_RED_APPEND    /* bare >> */
+} token_type_t;
+
+typedef struct {
+    char *text;         /* points into the input buffer */
+    token_type_t type;
+} token_t;
+
 typedef struct {
     pid_t pid;
     int number;                 /* monotonically increasing job number */
@@ -25,7 +38,7 @@ typedef struct {
 } job_t;
 
 /* tokenizer.c */
-int tokenize(char *input, char **tokens);
+int tokenize(char *input, token_t *tokens);
 
 /* jobs.c */
 int jobs_add(pid_t pid, char **args);
