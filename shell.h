@@ -20,7 +20,6 @@
 int tokenize(char *input, char **tokens);
 
 /* signals.c */
-void handle_sigchld(int sig);
 void setup_signals(void);
 void reset_child_signals(void);
 
