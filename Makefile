@@ -13,6 +13,12 @@ $(TARGET): $(OBJ)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ) $(TARGET)
+	rm -f $(OBJ) $(TARGET) tokenizer_test
 
-.PHONY: all clean
+tokenizer_test: tests/tokenizer_test.c tokenizer.c shell.h
+	$(CC) $(CFLAGS) -o $@ tests/tokenizer_test.c tokenizer.c
+
+test: tokenizer_test
+	./tokenizer_test
+
+.PHONY: all clean test
