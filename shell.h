@@ -46,9 +46,11 @@ typedef struct {
 } pipeline_t;
 
 typedef struct {
-    pid_t pid;
+    pid_t pids[MAX_CMDS];       /* one process per pipeline stage */
+    pid_t leader;               /* PID shown by jobs even if it exits first */
+    int remaining;              /* number of children not yet reaped */
     int number;                 /* monotonically increasing job number */
-    int active;                 /* 1 while the child has not been reaped */
+    int active;                 /* 1 while any stage remains */
     char cmdline[MAX_CMD_LEN];  /* display form of the command */
 } job_t;
 
@@ -59,9 +61,12 @@ int tokenize(char *input, token_t *tokens);
 int parse_tokens(token_t *tokens, int count, command_t *cmds, pipeline_t *pipelines);
 
 /* jobs.c */
-int jobs_add(pid_t pid, char **args);
+int jobs_add(const pid_t *pids, const pipeline_t *pipeline, const command_t *cmds);
 void jobs_reap(void);
 void jobs_list(void);
+
+/* execute.c */
+void execute_pipeline(const pipeline_t *pipeline, command_t *cmds);
 
 /* signals.c */
 void setup_signals(void);
@@ -72,6 +77,6 @@ int is_builtin(const char *name);
 int handle_builtin(char **args);
 
 /* redirect.c */
-void apply_redirection(const command_t *cmd);
+int apply_redirection(const command_t *cmd);
 
 #endif /* SHELL_H */

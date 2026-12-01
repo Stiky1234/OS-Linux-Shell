@@ -1,7 +1,7 @@
 CC      = gcc
 CFLAGS  = -Wall -Wextra -std=c11 -D_POSIX_C_SOURCE=200809L
 
-OBJ     = main.o tokenizer.o signals.o builtin.o redirect.o jobs.o parser.o
+OBJ     = main.o tokenizer.o signals.o builtin.o redirect.o jobs.o parser.o execute.o
 TARGET  = myshell
 
 all: $(TARGET)
@@ -21,8 +21,9 @@ tokenizer_test: tests/tokenizer_test.c tokenizer.c shell.h
 parser_test: tests/parser_test.c tokenizer.c parser.c shell.h
 	$(CC) $(CFLAGS) -o $@ tests/parser_test.c tokenizer.c parser.c
 
-test: tokenizer_test parser_test
+test: tokenizer_test parser_test $(TARGET)
 	./tokenizer_test
 	./parser_test
+	python3 tests/shell_test.py
 
 .PHONY: all clean test

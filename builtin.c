@@ -52,7 +52,7 @@ int handle_builtin(char **args) {
         printf("  jobs          List background jobs\n");
         printf("  help          Display this help message\n");
         printf("  exit [status] Exit myshell with optional status code\n");
-        printf("Features: I/O redirection (<, >, >>), background jobs (&)\n");
+        printf("Features: I/O redirection (<, >, >>), pipelines (|), background jobs (&)\n");
         return 1;
     }
 
