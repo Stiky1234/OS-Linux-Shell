@@ -4,6 +4,7 @@
    an operator ends with '\0' written over the operator's own byte, and
    ">>" needs two characters. Shared storage solves both. */
 static char op_amp[] = "&";
+static char op_and[] = "&&";
 static char op_pipe[] = "|";
 static char op_in[] = "<";
 static char op_out[] = ">";
@@ -28,6 +29,10 @@ static int emit_operator(token_t *tokens, int count, char **cursorp) {
     char *cursor = *cursorp;
 
     if (*cursor == '&') {
+        if (cursor[1] == '&') {
+            *cursorp = cursor + 2;
+            return add_token(tokens, count, op_and, TOKEN_AND);
+        }
         *cursorp = cursor + 1;
         return add_token(tokens, count, op_amp, TOKEN_AMP);
     }
@@ -111,7 +116,12 @@ int tokenize(char *input, token_t *tokens) {
         }
 
         if (op == '&') {
-            next = add_token(tokens, count, op_amp, TOKEN_AMP);
+            if (*cursor == '&') {
+                *cursor++ = '\0';
+                next = add_token(tokens, count, op_and, TOKEN_AND);
+            } else {
+                next = add_token(tokens, count, op_amp, TOKEN_AMP);
+            }
         } else if (op == '|') {
             next = add_token(tokens, count, op_pipe, TOKEN_PIPE);
         } else if (op == '<') {

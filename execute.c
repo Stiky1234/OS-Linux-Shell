@@ -1,12 +1,19 @@
 #include "shell.h"
 
-static void wait_for_children(const pid_t *pids, int count) {
+static int wait_for_children(const pid_t *pids, int count) {
+    int result = 1;
     for (int i = 0; i < count; i++) {
         int status;
-        while (waitpid(pids[i], &status, 0) < 0 && errno == EINTR) {
-            /* An interrupted wait must not leave a child uncollected. */
+        pid_t waited;
+        do {
+            waited = waitpid(pids[i], &status, 0);
+        } while (waited < 0 && errno == EINTR);
+        if (i == count - 1 && waited > 0) {
+            result = WIFEXITED(status) ? WEXITSTATUS(status) :
+                     WIFSIGNALED(status) ? 128 + WTERMSIG(status) : 1;
         }
     }
+    return result;
 }
 
 static void run_child(const pipeline_t *pipeline, command_t *cmds,
@@ -56,16 +63,16 @@ static void run_child(const pipeline_t *pipeline, command_t *cmds,
         _exit(1);
     }
     if (is_builtin(cmd->argv[0])) {
-        handle_builtin(cmd->argv);
+        int status = handle_builtin(cmd->argv);
         fflush(stdout);
-        _exit(0);
+        _exit(status);
     }
     execvp(cmd->argv[0], cmd->argv);
     perror("exec");
     _exit(127);
 }
 
-void execute_pipeline(const pipeline_t *pipeline, command_t *cmds) {
+int execute_pipeline(const pipeline_t *pipeline, command_t *cmds) {
     pid_t pids[MAX_CMDS];
     int launched = 0;
     int previous_read = -1;
@@ -108,12 +115,12 @@ void execute_pipeline(const pipeline_t *pipeline, command_t *cmds) {
         int job_number = jobs_add(pids, pipeline, cmds);
         if (job_number > 0) {
             printf("[%d] %d\n", job_number, (int)pids[0]);
-            return;
+            return 0;
         }
         fprintf(stderr, "myshell: too many background jobs\n");
     }
-    wait_for_children(pids, launched);
-    return;
+    int result = wait_for_children(pids, launched);
+    return pipeline->background ? 1 : result;
 
 failed:
     if (previous_read >= 0) close(previous_read);
@@ -121,4 +128,5 @@ failed:
         kill(pids[i], SIGTERM);
     }
     wait_for_children(pids, launched);
+    return 1;
 }

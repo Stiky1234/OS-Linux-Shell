@@ -20,6 +20,7 @@
 typedef enum {
     TOKEN_WORD,         /* bare or quoted text, never an operator */
     TOKEN_AMP,          /* bare & */
+    TOKEN_AND,          /* bare && */
     TOKEN_PIPE,         /* bare | */
     TOKEN_RED_IN,       /* bare < */
     TOKEN_RED_OUT,      /* bare > */
@@ -43,6 +44,7 @@ typedef struct {
     int start;              /* first command's index in cmds */
     int count;              /* number of pipe-connected commands */
     int background;         /* '&' applies to the entire pipeline */
+    int run_if_success;     /* '&&' requires the previous pipeline to succeed */
 } pipeline_t;
 
 typedef struct {
@@ -66,7 +68,7 @@ void jobs_reap(void);
 void jobs_list(void);
 
 /* execute.c */
-void execute_pipeline(const pipeline_t *pipeline, command_t *cmds);
+int execute_pipeline(const pipeline_t *pipeline, command_t *cmds);
 
 /* signals.c */
 void setup_signals(void);

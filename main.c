@@ -36,9 +36,14 @@ int main(void) {
             continue; /* parse_tokens already reported the error */
         }
 
+        int last_status = 0;
         for (int p = 0; p < npipelines; p++) {
             pipeline_t *pipeline = &pipelines[p];
             command_t *cmd = &cmds[pipeline->start];
+
+            if (pipeline->run_if_success && last_status != 0) {
+                continue;
+            }
 
             /* Standalone built-ins affect the shell itself. Inside a
                pipeline, each built-in runs in its own child instead. */
@@ -47,13 +52,14 @@ int main(void) {
                     fprintf(stderr,
                             "myshell: %s: built-in commands cannot run in background\n",
                             cmd->argv[0]);
+                    last_status = 1;
                 } else {
-                    handle_builtin(cmd->argv);
+                    last_status = handle_builtin(cmd->argv);
                 }
                 continue;
             }
 
-            execute_pipeline(pipeline, cmds);
+            last_status = execute_pipeline(pipeline, cmds);
         }
     }
 

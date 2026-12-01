@@ -25,8 +25,9 @@ int handle_builtin(char **args) {
         const char *target = (args[1] != NULL) ? args[1] : getenv("HOME");
         if (target == NULL || chdir(target) != 0) {
             perror("cd");
+            return 1;
         }
-        return 1;
+        return 0;
     }
 
     if (strcmp(args[0], "pwd") == 0) {
@@ -35,13 +36,14 @@ int handle_builtin(char **args) {
             printf("%s\n", cwd);
         } else {
             perror("pwd");
+            return 1;
         }
-        return 1;
+        return 0;
     }
 
     if (strcmp(args[0], "jobs") == 0) {
         jobs_list();
-        return 1;
+        return 0;
     }
 
     if (strcmp(args[0], "help") == 0) {
@@ -52,9 +54,9 @@ int handle_builtin(char **args) {
         printf("  jobs          List background jobs\n");
         printf("  help          Display this help message\n");
         printf("  exit [status] Exit myshell with optional status code\n");
-        printf("Features: I/O redirection (<, >, >>), pipelines (|), background jobs (&)\n");
-        return 1;
+        printf("Features: I/O redirection (<, >, >>), pipelines (|), background jobs (&), conditional execution (&&)\n");
+        return 0;
     }
 
-    return 0;
+    return 1;
 }

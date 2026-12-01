@@ -75,6 +75,17 @@ int main(void) {
     assert(parse("echo x | cat > out") == 1);
     assert(strcmp(cmds[1].outfile, "out") == 0);
 
+    /* && gates the following pipeline, not an individual pipe stage. */
+    assert(parse("true&&echo ok|cat&&pwd") == 3);
+    assert(pipelines[0].run_if_success == 0);
+    assert(pipelines[1].run_if_success == 1);
+    assert(pipelines[1].count == 2);
+    assert(pipelines[2].run_if_success == 1);
+    assert(parse("echo '&&' & echo yes && echo done") == 3);
+    assert(pipelines[0].background == 1);
+    assert(pipelines[1].run_if_success == 0);
+    assert(pipelines[2].run_if_success == 1);
+
     /* syntax errors */
     assert(parse("& echo hi") == -1);
     assert(parse("echo >") == -1);
@@ -85,6 +96,10 @@ int main(void) {
     assert(parse("echo || cat") == -1);
     assert(parse("echo | &") == -1);
     assert(parse("echo > | cat") == -1);
+    assert(parse("&& echo") == -1);
+    assert(parse("echo &&") == -1);
+    assert(parse("echo && && echo") == -1);
+    assert(parse("echo && | cat") == -1);
 
     return 0;
 }

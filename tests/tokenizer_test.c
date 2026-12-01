@@ -52,6 +52,13 @@ int main(void) {
                  (const token_type_t[]){TOKEN_WORD, TOKEN_WORD, TOKEN_PIPE, TOKEN_WORD, TOKEN_WORD}, 5);
     expect_types("|echo 'a|b' \"|\"|cat",
                  (const token_type_t[]){TOKEN_PIPE, TOKEN_WORD, TOKEN_WORD, TOKEN_WORD, TOKEN_PIPE, TOKEN_WORD}, 6);
+    expect_tokens("true&&echo yes", (const char *[]){"true", "&&", "echo", "yes"}, 4);
+    expect_types("true&&echo yes",
+                 (const token_type_t[]){TOKEN_WORD, TOKEN_AND, TOKEN_WORD, TOKEN_WORD}, 4);
+    expect_types("&&echo '&&' \"&&\" &",
+                 (const token_type_t[]){TOKEN_AND, TOKEN_WORD, TOKEN_WORD, TOKEN_WORD, TOKEN_AMP}, 5);
+    expect_types("echo &&& echo",
+                 (const token_type_t[]){TOKEN_WORD, TOKEN_AND, TOKEN_AMP, TOKEN_WORD}, 4);
 
     return 0;
 }

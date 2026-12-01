@@ -48,10 +48,14 @@ int parse_tokens(token_t *tokens, int count, command_t *cmds, pipeline_t *pipeli
             return -1;
         }
 
-        if (token->type == TOKEN_AMP) {
-            pipeline->background = 1;
-            if (i == count - 1) {
+        if (token->type == TOKEN_AMP || token->type == TOKEN_AND) {
+            pipeline->background = (token->type == TOKEN_AMP);
+            if (token->type == TOKEN_AMP && i == count - 1) {
                 return npipelines;
+            }
+            if (i == count - 1) {
+                fprintf(stderr, "myshell: syntax error: missing command after `&&'\n");
+                return -1;
             }
             if (npipelines >= MAX_CMDS) {
                 fprintf(stderr, "myshell: too many pipelines\n");
@@ -59,6 +63,7 @@ int parse_tokens(token_t *tokens, int count, command_t *cmds, pipeline_t *pipeli
             }
             pipeline = &pipelines[npipelines++];
             *pipeline = (pipeline_t){.start = ncmds, .count = 1};
+            pipeline->run_if_success = (token->type == TOKEN_AND);
         } else if (token->type == TOKEN_PIPE) {
             if (i == count - 1) {
                 fprintf(stderr, "myshell: syntax error: missing command after `|'\n");

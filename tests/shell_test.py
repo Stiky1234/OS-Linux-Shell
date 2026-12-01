@@ -82,3 +82,31 @@ with tempfile.TemporaryDirectory() as directory:
     assert code == 0, (code, output, errors)
     assert "next\n" in output, output
     assert not errors, errors
+
+    code, output, errors = run_shell(
+        'true&&echo yes&&echo "&&"\n'
+        'false && echo skipped && echo also-skipped\n'
+        'false | true && echo pipeline-success\n'
+        'true | false && echo pipeline-skipped\n'
+        'true | cd /not-a-real-directory && echo piped-cd-skipped\n'
+        'cd /not-a-real-directory && echo cd-skipped\n'
+        'cd / && pwd\n'
+        'no-such-shell-command && echo exec-skipped\n'
+        'false && echo unexpected > skipped.txt\n'
+        'false && exit 9\n'
+        'echo bad &&\n'
+        'echo alive\n'
+        'exit\n',
+        directory,
+    )
+    assert code == 0, (code, output, errors)
+    assert "yes\n" in output and "&&\n" in output, output
+    assert "pipeline-success\n" in output, output
+    assert "myshell> /\n" in output, output
+    assert "alive\n" in output, output
+    for skipped in ("skipped\n", "also-skipped\n", "pipeline-skipped\n",
+                    "piped-cd-skipped\n", "cd-skipped\n", "exec-skipped\n",
+                    "bad\n"):
+        assert skipped not in output, output
+    assert not (pathlib.Path(directory) / "skipped.txt").exists()
+    assert "syntax error" in errors, errors
