@@ -13,7 +13,7 @@ int main(void) {
     for (;;) {
         jobs_reap();
 
-        printf("myshell> ");
+        printf("n-shell> ");
         fflush(stdout);
 
         if (fgets(input, sizeof(input), stdin) == NULL) {
@@ -24,7 +24,7 @@ int main(void) {
 
         int ntokens = tokenize(input, tokens);
         if (ntokens < 0) {
-            fprintf(stderr, "myshell: too many tokens\n");
+            fprintf(stderr, "n-shell: too many tokens\n");
             continue;
         }
         if (ntokens == 0) {
@@ -50,7 +50,7 @@ int main(void) {
             if (pipeline->count == 1 && is_builtin(cmd->argv[0])) {
                 if (pipeline->background) {
                     fprintf(stderr,
-                            "myshell: %s: built-in commands cannot run in background\n",
+                            "n-shell: %s: built-in commands cannot run in background\n",
                             cmd->argv[0]);
                     last_status = 1;
                 } else {

@@ -2,7 +2,7 @@ CC      = gcc
 CFLAGS  = -Wall -Wextra -std=c11 -D_POSIX_C_SOURCE=200809L
 
 OBJ     = main.o tokenizer.o signals.o builtin.o redirect.o jobs.o parser.o execute.o
-TARGET  = myshell
+TARGET  = n-shell
 
 all: $(TARGET)
 
