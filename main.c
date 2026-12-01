@@ -6,6 +6,7 @@ int main(void) {
     char input[MAX_CMD_LEN];
     token_t tokens[MAX_ARGS];
     command_t cmds[MAX_CMDS];
+    pipeline_t pipelines[MAX_CMDS];
     int status;
 
     setup_signals();
@@ -31,18 +32,25 @@ int main(void) {
             continue;
         }
 
-        int ncmds = parse_tokens(tokens, ntokens, cmds);
-        if (ncmds < 0) {
+        int npipelines = parse_tokens(tokens, ntokens, cmds, pipelines);
+        if (npipelines < 0) {
             continue; /* parse_tokens already reported the error */
         }
 
-        for (int c = 0; c < ncmds; c++) {
-            command_t *cmd = &cmds[c];
+        for (int p = 0; p < npipelines; p++) {
+            pipeline_t *pipeline = &pipelines[p];
+            command_t *cmd = &cmds[pipeline->start];
+
+            /* Execution of multiple stages is added in the next step. */
+            if (pipeline->count != 1) {
+                fprintf(stderr, "myshell: pipelines are not supported yet\n");
+                continue;
+            }
 
             /* Builtins always run in the foreground shell; backgrounded
                ones are rejected instead of being silently mis-executed. */
             if (is_builtin(cmd->argv[0])) {
-                if (cmd->background) {
+                if (pipeline->background) {
                     fprintf(stderr,
                             "myshell: %s: built-in commands cannot run in background\n",
                             cmd->argv[0]);
@@ -66,7 +74,7 @@ int main(void) {
                 exit(127);
             }
 
-            if (cmd->background) {
+            if (pipeline->background) {
                 int job_number = jobs_add(pid, cmd->argv);
                 if (job_number > 0) {
                     printf("[%d] %d\n", job_number, (int)pid);

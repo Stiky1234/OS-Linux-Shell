@@ -37,8 +37,13 @@ typedef struct {
     char *infile;           /* "< file" or NULL */
     char *outfile;          /* "> / >> file" or NULL */
     int append;             /* 1 when outfile was ">>" */
-    int background;         /* 1 when the command ends with '&' */
 } command_t;
+
+typedef struct {
+    int start;              /* first command's index in cmds */
+    int count;              /* number of pipe-connected commands */
+    int background;         /* '&' applies to the entire pipeline */
+} pipeline_t;
 
 typedef struct {
     pid_t pid;
@@ -51,7 +56,7 @@ typedef struct {
 int tokenize(char *input, token_t *tokens);
 
 /* parser.c */
-int parse_tokens(token_t *tokens, int count, command_t *cmds);
+int parse_tokens(token_t *tokens, int count, command_t *cmds, pipeline_t *pipelines);
 
 /* jobs.c */
 int jobs_add(pid_t pid, char **args);

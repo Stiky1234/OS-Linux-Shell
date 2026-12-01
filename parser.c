@@ -1,66 +1,83 @@
 #include "shell.h"
 
-/* Splits a token stream into '&'-separated commands. Returns the number of
-   commands written to cmds, or -1 after reporting a syntax error. */
-int parse_tokens(token_t *tokens, int count, command_t *cmds) {
-    int ncmds = 1;
-    command_t *cur = &cmds[0];
+/* Returns the number of pipelines, or -1 after reporting a syntax error.
+   cmds holds all stages in input order; each pipeline refers to a slice. */
+int parse_tokens(token_t *tokens, int count, command_t *cmds, pipeline_t *pipelines) {
+    if (count == 0) {
+        return 0;
+    }
 
-    memset(cur, 0, sizeof(*cur));
+    int ncmds = 1;
+    int npipelines = 1;
+    command_t *cmd = &cmds[0];
+    pipeline_t *pipeline = &pipelines[0];
+    memset(cmd, 0, sizeof(*cmd));
+    *pipeline = (pipeline_t){.start = 0, .count = 1};
 
     for (int i = 0; i < count; i++) {
-        token_t *t = &tokens[i];
+        token_t *token = &tokens[i];
 
-        if (t->type == TOKEN_WORD) {
-            if (cur->argc >= MAX_ARGS - 1) {
+        if (token->type == TOKEN_WORD) {
+            if (cmd->argc >= MAX_ARGS - 1) {
                 fprintf(stderr, "myshell: too many arguments\n");
                 return -1;
             }
-            cur->argv[cur->argc++] = t->text;
-            cur->argv[cur->argc] = NULL;
+            cmd->argv[cmd->argc++] = token->text;
+            cmd->argv[cmd->argc] = NULL;
             continue;
         }
 
-        if (t->type != TOKEN_AMP) {
-            /* redirection: the filename must follow immediately */
+        if (token->type == TOKEN_RED_IN || token->type == TOKEN_RED_OUT ||
+            token->type == TOKEN_RED_APPEND) {
             if (i + 1 >= count || tokens[i + 1].type != TOKEN_WORD) {
                 fprintf(stderr, "myshell: syntax error: expected filename after redirection\n");
                 return -1;
             }
-            if (t->type == TOKEN_RED_IN) {
-                cur->infile = tokens[++i].text;
+            if (token->type == TOKEN_RED_IN) {
+                cmd->infile = tokens[++i].text;
             } else {
-                cur->outfile = tokens[++i].text;
-                cur->append = (t->type == TOKEN_RED_APPEND);
+                cmd->outfile = tokens[++i].text;
+                cmd->append = (token->type == TOKEN_RED_APPEND);
             }
             continue;
         }
 
-        /* TOKEN_AMP: close the current command as a background job */
-        if (cur->argc == 0 && cur->infile == NULL && cur->outfile == NULL) {
-            fprintf(stderr, "myshell: syntax error near `&'\n");
+        /* Both separators need a complete command on their left. */
+        if (cmd->argc == 0) {
+            fprintf(stderr, "myshell: syntax error near `%s'\n", token->text);
             return -1;
         }
-        cur->background = 1;
+
+        if (token->type == TOKEN_AMP) {
+            pipeline->background = 1;
+            if (i == count - 1) {
+                return npipelines;
+            }
+            if (npipelines >= MAX_CMDS) {
+                fprintf(stderr, "myshell: too many pipelines\n");
+                return -1;
+            }
+            pipeline = &pipelines[npipelines++];
+            *pipeline = (pipeline_t){.start = ncmds, .count = 1};
+        } else if (token->type == TOKEN_PIPE) {
+            if (i == count - 1) {
+                fprintf(stderr, "myshell: syntax error: missing command after `|'\n");
+                return -1;
+            }
+            pipeline->count++;
+        }
 
         if (ncmds >= MAX_CMDS) {
             fprintf(stderr, "myshell: too many commands\n");
             return -1;
         }
-        cur = &cmds[ncmds++];
-        memset(cur, 0, sizeof(*cur));
+        cmd = &cmds[ncmds++];
+        memset(cmd, 0, sizeof(*cmd));
     }
 
-    /* A final '&' leaves an empty command behind; drop it. */
-    if (cur->argc == 0 && cur->infile == NULL && cur->outfile == NULL) {
-        ncmds--;
-    }
-
-    /* What remains must still be a command, e.g. "> f" is not one. */
-    if (cmds[ncmds - 1].argc == 0) {
+    if (cmd->argc == 0) {
         fprintf(stderr, "myshell: syntax error: missing command\n");
         return -1;
     }
-
-    return ncmds;
+    return npipelines;
 }
