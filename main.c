@@ -16,7 +16,12 @@ int main(void) {
         printf("n-shell> ");
         fflush(stdout);
 
+        errno = 0;
         if (fgets(input, sizeof(input), stdin) == NULL) {
+            if (errno == EINTR) {
+                clearerr(stdin);
+                continue;
+            }
             printf("\n");
             break;
         }

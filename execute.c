@@ -18,16 +18,18 @@ static int wait_for_children(const pid_t *pids, int count) {
 
 static void run_child(const pipeline_t *pipeline, command_t *cmds,
                       int stage, int previous_read, const int pipefd[2],
-                      pid_t leader) {
+                      pid_t leader, const sigset_t *old_mask) {
     command_t *cmd = &cmds[pipeline->start + stage];
     reset_child_signals();
 
-    if (pipeline->background) {
-        /* Keep terminal-generated Ctrl-C/Z on the foreground process group. */
-        if (setpgid(0, leader) < 0) {
-            perror("setpgid");
-            _exit(1);
-        }
+    /* Every pipeline has a process group, whether foreground or background. */
+    if (setpgid(0, leader) < 0) {
+        perror("setpgid");
+        _exit(1);
+    }
+    if (old_mask && sigprocmask(SIG_SETMASK, old_mask, NULL) < 0) {
+        perror("sigprocmask");
+        _exit(1);
     }
 
     if (previous_read >= 0) {
@@ -76,6 +78,16 @@ int execute_pipeline(const pipeline_t *pipeline, command_t *cmds) {
     pid_t pids[MAX_CMDS];
     int launched = 0;
     int previous_read = -1;
+    sigset_t sigint_mask, old_mask;
+
+    sigemptyset(&sigint_mask);
+    sigaddset(&sigint_mask, SIGINT);
+    /* Prevent a Ctrl-C during fork/terminal handoff from being lost. */
+    if (!pipeline->background &&
+        sigprocmask(SIG_BLOCK, &sigint_mask, &old_mask) < 0) {
+        perror("sigprocmask");
+        return 1;
+    }
 
     /* Flush parent output before forking: otherwise a child running a
        built-in may flush a second copy of the parent's buffered text. */
@@ -97,13 +109,14 @@ int execute_pipeline(const pipeline_t *pipeline, command_t *cmds) {
         }
         if (pid == 0) {
             run_child(pipeline, cmds, stage, previous_read, pipefd,
-                      stage == 0 ? 0 : pids[0]);
+                      stage == 0 ? 0 : pids[0],
+                      pipeline->background ? NULL : &old_mask);
         }
 
         pids[launched++] = pid;
-        if (pipeline->background) {
-            /* Both parent and child set the group to avoid a scheduling race. */
-            setpgid(pid, pids[0]);
+        /* Both parent and child set the group to avoid a scheduling race. */
+        if (setpgid(pid, pids[0]) < 0 && errno != EACCES && errno != ESRCH) {
+            perror("setpgid");
         }
         if (previous_read >= 0) close(previous_read);
         if (pipefd[1] >= 0) close(pipefd[1]);
@@ -119,7 +132,14 @@ int execute_pipeline(const pipeline_t *pipeline, command_t *cmds) {
         }
         fprintf(stderr, "myshell: too many background jobs\n");
     }
+    if (!pipeline->background) {
+        shell_set_foreground(pids[0]);
+        sigprocmask(SIG_SETMASK, &old_mask, NULL);
+    }
     int result = wait_for_children(pids, launched);
+    if (!pipeline->background) {
+        shell_restore_foreground();
+    }
     return pipeline->background ? 1 : result;
 
 failed:
@@ -128,5 +148,8 @@ failed:
         kill(pids[i], SIGTERM);
     }
     wait_for_children(pids, launched);
+    if (!pipeline->background) {
+        sigprocmask(SIG_SETMASK, &old_mask, NULL);
+    }
     return 1;
 }

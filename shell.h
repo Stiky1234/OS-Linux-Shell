@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <errno.h>
+#include <termios.h>
 
 #define MAX_CMD_LEN 1024
 #define MAX_ARGS 128
@@ -73,6 +74,8 @@ int execute_pipeline(const pipeline_t *pipeline, command_t *cmds);
 /* signals.c */
 void setup_signals(void);
 void reset_child_signals(void);
+void shell_set_foreground(pid_t pgid);
+void shell_restore_foreground(void);
 
 /* builtin.c */
 int is_builtin(const char *name);

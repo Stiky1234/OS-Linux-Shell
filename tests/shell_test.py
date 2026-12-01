@@ -5,7 +5,7 @@ import re
 import subprocess
 import tempfile
 
-SHELL = pathlib.Path(__file__).resolve().parents[1] / "myshell"
+SHELL = pathlib.Path(__file__).resolve().parents[1] / "n-shell"
 
 
 def run_shell(script, cwd):
@@ -36,11 +36,11 @@ with tempfile.TemporaryDirectory() as directory:
     )
     assert code == 7, (code, output, errors)
     assert "HELLO\n" in output, output
-    assert "myshell> |\n" in output, output
+    assert "n-shell> |\n" in output, output
     assert f"{directory}\n" in output, output
-    assert "myshell> x\n" in output, output
+    assert "n-shell> x\n" in output, output
     assert "HI\n" in output, output
-    assert re.search(r"myshell> 0\n", output), output
+    assert re.search(r"n-shell> 0\n", output), output
     assert (pathlib.Path(directory) / "result.txt").read_text() == "hi\n"
     assert (pathlib.Path(directory) / "override.txt").read_text() == "overridden\n"
     assert not errors, errors
@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert code == 0, (code, output, errors)
     assert "yes\n" in output and "&&\n" in output, output
     assert "pipeline-success\n" in output, output
-    assert "myshell> /\n" in output, output
+    assert "n-shell> /\n" in output, output
     assert "alive\n" in output, output
     for skipped in ("skipped\n", "also-skipped\n", "pipeline-skipped\n",
                     "piped-cd-skipped\n", "cd-skipped\n", "exec-skipped\n",

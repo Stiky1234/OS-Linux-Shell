@@ -25,5 +25,6 @@ test: tokenizer_test parser_test $(TARGET)
 	./tokenizer_test
 	./parser_test
 	python3 tests/shell_test.py
+	python3 tests/signal_test.py
 
 .PHONY: all clean test
