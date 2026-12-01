@@ -20,6 +20,7 @@
 typedef enum {
     TOKEN_WORD,         /* bare or quoted text, never an operator */
     TOKEN_AMP,          /* bare & */
+    TOKEN_PIPE,         /* bare | */
     TOKEN_RED_IN,       /* bare < */
     TOKEN_RED_OUT,      /* bare > */
     TOKEN_RED_APPEND    /* bare >> */

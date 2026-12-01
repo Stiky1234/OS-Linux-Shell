@@ -47,6 +47,11 @@ int main(void) {
     expect_types("cat<in", (const token_type_t[]){TOKEN_WORD, TOKEN_RED_IN, TOKEN_WORD}, 3);
     expect_types("out>>f", (const token_type_t[]){TOKEN_WORD, TOKEN_RED_APPEND, TOKEN_WORD}, 3);
     expect_types("echo \">\" hi", (const token_type_t[]){TOKEN_WORD, TOKEN_WORD, TOKEN_WORD}, 3);
+    expect_tokens("echo hi|wc -c", (const char *[]){"echo", "hi", "|", "wc", "-c"}, 5);
+    expect_types("echo hi|wc -c",
+                 (const token_type_t[]){TOKEN_WORD, TOKEN_WORD, TOKEN_PIPE, TOKEN_WORD, TOKEN_WORD}, 5);
+    expect_types("|echo 'a|b' \"|\"|cat",
+                 (const token_type_t[]){TOKEN_PIPE, TOKEN_WORD, TOKEN_WORD, TOKEN_WORD, TOKEN_PIPE, TOKEN_WORD}, 6);
 
     return 0;
 }

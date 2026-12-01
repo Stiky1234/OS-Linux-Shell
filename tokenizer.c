@@ -4,12 +4,13 @@
    an operator ends with '\0' written over the operator's own byte, and
    ">>" needs two characters. Shared storage solves both. */
 static char op_amp[] = "&";
+static char op_pipe[] = "|";
 static char op_in[] = "<";
 static char op_out[] = ">";
 static char op_append[] = ">>";
 
 static int is_delim(char c) {
-    return c == ' ' || c == '\t' || c == '&' || c == '<' || c == '>';
+    return c == ' ' || c == '\t' || c == '&' || c == '|' || c == '<' || c == '>';
 }
 
 static int add_token(token_t *tokens, int count, char *text, token_type_t type) {
@@ -29,6 +30,10 @@ static int emit_operator(token_t *tokens, int count, char **cursorp) {
     if (*cursor == '&') {
         *cursorp = cursor + 1;
         return add_token(tokens, count, op_amp, TOKEN_AMP);
+    }
+    if (*cursor == '|') {
+        *cursorp = cursor + 1;
+        return add_token(tokens, count, op_pipe, TOKEN_PIPE);
     }
     if (*cursor == '<') {
         *cursorp = cursor + 1;
@@ -72,7 +77,7 @@ int tokenize(char *input, token_t *tokens) {
             continue;
         }
 
-        if (*cursor == '&' || *cursor == '<' || *cursor == '>') {
+        if (*cursor == '&' || *cursor == '|' || *cursor == '<' || *cursor == '>') {
             int next = emit_operator(tokens, count, &cursor);
             if (next < 0) {
                 return -1;
@@ -107,6 +112,8 @@ int tokenize(char *input, token_t *tokens) {
 
         if (op == '&') {
             next = add_token(tokens, count, op_amp, TOKEN_AMP);
+        } else if (op == '|') {
+            next = add_token(tokens, count, op_pipe, TOKEN_PIPE);
         } else if (op == '<') {
             next = add_token(tokens, count, op_in, TOKEN_RED_IN);
         } else if (*cursor == '>') {
